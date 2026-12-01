@@ -1,0 +1,5 @@
+com.ermapsh.razorpay.common_lib.audit.SharedAuditAutoConfiguration
+com.ermapsh.razorpay.common_lib.config.SharedKafkaAutoConfiguration
+com.ermapsh.razorpay.common_lib.idempotency.SharedResilienceAutoConfiguration
+com.ermapsh.razorpay.common_lib.exception.SharedExceptionAutoConfiguration
+com.ermapsh.razorpay.common_lib.util.SharedSecurityAutoConfiguration
