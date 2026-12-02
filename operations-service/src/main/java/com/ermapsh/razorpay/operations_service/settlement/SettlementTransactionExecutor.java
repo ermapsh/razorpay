@@ -93,9 +93,9 @@ public class SettlementTransactionExecutor {
             }
             settlementPaymentRepository.saveAll(links);
 
-            List<UUID> paymentIds = unsettledCapturedPayments.stream()
-                    .map(PaymentSettlementView::paymentId).toList();
-            paymentServiceClient.markSettled(paymentIds);
+//            List<UUID> paymentIds = unsettledCapturedPayments.stream()
+//                    .map(PaymentSettlementView::paymentId).toList();
+//            paymentServiceClient.markSettled(paymentIds);
 
             SettlementBankDetails bankDetails = merchantServiceClient.
                     getSettlementBankDetails(merchantId);
@@ -132,6 +132,14 @@ public class SettlementTransactionExecutor {
             settlement.setProcessedAt(LocalDateTime.now());
             settlementRepository.save(settlement);
             log.info("Settlement Processed successfully, settlement : {}", settlementId);
+
+            List<SettlementPayment> list = settlementPaymentRepository.findBySettlement();
+            List<UUID> paymentIds = list.stream().map(SettlementPayment::getPaymentId)
+                    .map(SettlementPaymentId::getPaymentId)
+                    .toList();
+
+            paymentServiceClient.markSettled(paymentIds);
+
             outboxEventPublisher.publish(
                     EventAggregateType.SETTLEMENT,
                     settlementId,
