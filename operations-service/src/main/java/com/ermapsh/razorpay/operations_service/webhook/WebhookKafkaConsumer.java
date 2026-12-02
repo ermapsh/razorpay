@@ -7,6 +7,7 @@ import com.ermapsh.razorpay.common_lib.util.SignerUtil;
 
 //import com.ermapsh.razorpay.merchant.api.MerchantLookupService;
 
+import com.ermapsh.razorpay.operations_service.client.MerchantServiceClient;
 import com.ermapsh.razorpay.operations_service.entity.WebhookEvent;
 import com.ermapsh.razorpay.operations_service.repository.WebhookEventRepository;
 import lombok.RequiredArgsConstructor;
@@ -30,7 +31,7 @@ import java.util.UUID;
 public class WebhookKafkaConsumer {
     private final WebhookEventRepository webhookEventRepository;
 
-    private final MerchantLookupService merchantLookupService; // TODO
+    private final MerchantServiceClient merchantServiceClient; // TODO
 
     private final ObjectMapper objectMapper;
     private final SignerUtil signerUtil;
@@ -57,7 +58,7 @@ public class WebhookKafkaConsumer {
 
             UUID merchantId = UUID.fromString(merchantIdRaw.toString());
 
-            List<WebhookTarget> targets = merchantLookupService.getActiveConfigsForEvent(merchantId, eventType);
+            List<WebhookTarget> targets = merchantServiceClient.getActiveConfigsForEvent(merchantId, eventType);
 
             if (targets.isEmpty()) {
                 log.debug("No webhook target was found, skipping the event: {}", eventType);

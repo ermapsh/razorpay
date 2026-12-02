@@ -1,4 +1,4 @@
-package com.ermapsh.razorpay.payment_service.processor.dto;
+package com.ermapsh.razorpay.common_lib.dto;
 
 import com.ermapsh.razorpay.common_lib.entity.Money;
 import com.ermapsh.razorpay.common_lib.enums.PaymentMethod;

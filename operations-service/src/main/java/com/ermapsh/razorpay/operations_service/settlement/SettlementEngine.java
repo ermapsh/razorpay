@@ -1,5 +1,6 @@
 package com.ermapsh.razorpay.operations_service.settlement;
 
+import com.ermapsh.razorpay.operations_service.client.MerchantServiceClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -19,7 +20,7 @@ import java.util.concurrent.Future;
 @RequiredArgsConstructor
 public class SettlementEngine {
 
-    private final MerchantLookupService lookupService; // TODO
+    private final MerchantServiceClient merchantServiceClient; // TODO
     private final SettlementTransactionExecutor settlementTransactionExecutor;
 
     @Scheduled(cron = "0 0 23 * * *")
@@ -29,7 +30,7 @@ public class SettlementEngine {
     }
 
     public void run() {
-        List<UUID> merchantIds = lookupService.listActiveMerchantIds();
+        List<UUID> merchantIds = merchantServiceClient.listActiveMerchantIds();
         log.info("Processing the settlement for {} merchantIds", merchantIds.size());
 
         try (ExecutorService executorService = Executors.newVirtualThreadPerTaskExecutor()) {

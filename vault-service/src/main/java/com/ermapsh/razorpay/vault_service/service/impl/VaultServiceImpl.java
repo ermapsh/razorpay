@@ -1,19 +1,17 @@
 package com.ermapsh.razorpay.vault_service.service.impl;
 
-import com.ermapsh.razorpay.common_lib.entity.Money;
+import com.ermapsh.razorpay.common_lib.dto.PaymentProcessorRequest;
+import com.ermapsh.razorpay.common_lib.dto.PaymentProcessorResponse;
+import com.ermapsh.razorpay.common_lib.dto.VaultChargeRequest;
 import com.ermapsh.razorpay.common_lib.enums.CardBrand;
 import com.ermapsh.razorpay.common_lib.exception.ResourceNotFoundException;
 import com.ermapsh.razorpay.common_lib.util.RandomizerUtil;
-
-import com.ermapsh.razorpay.payment.processor.PaymentProcessorRouter;
-import com.ermapsh.razorpay.payment.processor.dto.PaymentProcessorRequest;
-import com.ermapsh.razorpay.payment.processor.dto.PaymentProcessorResponse;
-
 import com.ermapsh.razorpay.vault_service.config.VaultEncryptionConfig;
 import com.ermapsh.razorpay.vault_service.dto.request.TokenizeRequest;
 import com.ermapsh.razorpay.vault_service.dto.response.TokenizeResponse;
 import com.ermapsh.razorpay.vault_service.entity.CardToken;
 import com.ermapsh.razorpay.vault_service.entity.VaultCard;
+import com.ermapsh.razorpay.vault_service.processor.CardPaymentProcessor;
 import com.ermapsh.razorpay.vault_service.repository.CardTokenRepository;
 import com.ermapsh.razorpay.vault_service.repository.VaultCardRepository;
 import com.ermapsh.razorpay.vault_service.service.VaultService;
@@ -26,7 +24,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
-import java.util.Map;
 import java.util.UUID;
 
 @Slf4j
@@ -34,11 +31,11 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @Transactional
 public class VaultServiceImpl implements VaultService {
-    private final VaultCardRepository vaultCardRepository;
 
+    private final VaultCardRepository vaultCardRepository;
     private final CardTokenRepository cardTokenRepository;
     private final BytesEncryptor dekEncryptor;
-    private final PaymentProcessorRouter paymentProcessorRouter;
+    private final CardPaymentProcessor cardPaymentProcessor;
 
 
     @Override
@@ -82,11 +79,11 @@ public class VaultServiceImpl implements VaultService {
     }
 
     @Override
-    public PaymentProcessorResponse charge(String token, UUID paymentId, Money amount, Map<String, Object> methodDetails) {
+    public PaymentProcessorResponse charge(VaultChargeRequest request) {
         byte[] panBytes = null;
         try {
-            CardToken cardToken = cardTokenRepository.findByTokenAndRevokedAtIsNull(token).orElseThrow(() ->
-                    new ResourceNotFoundException("Card Token not found : " + token));
+            CardToken cardToken = cardTokenRepository.findByTokenAndRevokedAtIsNull(request.token()).orElseThrow(() ->
+                    new ResourceNotFoundException("Card Token not found : " + request.token()));
 
             VaultCard vaultCard = cardToken.getVaultCard();
 
@@ -97,13 +94,15 @@ public class VaultServiceImpl implements VaultService {
             String pan = new String(panBytes, StandardCharsets.UTF_8);
             String expiry = vaultCard.getExpiryMonth() + "/" + vaultCard.getExpiryYear();
 
-            PaymentProcessorRequest paymentProcessorRequest = PaymentProcessorRequest.card(paymentId, pan, expiry, amount, methodDetails);
-            PaymentProcessorResponse res = paymentProcessorRouter.charge(paymentProcessorRequest);
+            PaymentProcessorRequest paymentProcessorRequest = PaymentProcessorRequest.card(request.paymentId(), pan, expiry,
+                    request.amount(), request.methodDetails());
 
-            log.info("Vault charge registered, token={}**** ", token.substring(0, 4));
+            PaymentProcessorResponse res = cardPaymentProcessor.charge(paymentProcessorRequest);
+
+            log.info("Vault charge registered, token={}**** ", request.token().substring(0, 4));
             return res;
         } catch (Exception e) {
-            log.info("Vault charge failed, token={}**** ", token.substring(0, 4));
+            log.info("Vault charge failed, token={}**** ", request.token().substring(0, 4));
             return new PaymentProcessorResponse.Failure("VAULT_CHARGE_FAILED", e.getMessage());
         } finally {
             if (panBytes != null) Arrays.fill(panBytes, (byte) 0);

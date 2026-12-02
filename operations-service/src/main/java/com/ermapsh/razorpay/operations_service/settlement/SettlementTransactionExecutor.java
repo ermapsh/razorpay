@@ -1,14 +1,18 @@
 package com.ermapsh.razorpay.operations_service.settlement;
 
+import com.ermapsh.razorpay.common_lib.dto.PaymentSettlementView;
 import com.ermapsh.razorpay.common_lib.dto.SettlementBankDetails;
 import com.ermapsh.razorpay.common_lib.entity.Money;
 import com.ermapsh.razorpay.common_lib.enums.EventAggregateType;
 import com.ermapsh.razorpay.common_lib.enums.SettlementStatus;
 import com.ermapsh.razorpay.common_lib.exception.ResourceNotFoundException;
 
+import com.ermapsh.razorpay.operations_service.client.MerchantServiceClient;
+import com.ermapsh.razorpay.operations_service.client.PaymentServiceClient;
 import com.ermapsh.razorpay.operations_service.entity.Settlement;
 import com.ermapsh.razorpay.operations_service.entity.SettlementPayment;
 import com.ermapsh.razorpay.operations_service.entity.SettlementPaymentId;
+import com.ermapsh.razorpay.operations_service.outbox.OutboxEventPublisher;
 import com.ermapsh.razorpay.operations_service.repository.SettlementPaymentRepository;
 import com.ermapsh.razorpay.operations_service.repository.SettlementRepository;
 import com.ermapsh.razorpay.operations_service.settlement.dto.BankTransferResult;
@@ -37,9 +41,8 @@ public class SettlementTransactionExecutor {
     private static final double FEE_RATE = 0.02;
     private static final double GST_RATE = 0.18;
 
-    //    TODO: outbox publisher inside its own db
-    private final PaymentLookupService paymentLookupService;
-    private final MerchantLookupService merchantLookupService;
+    private final PaymentServiceClient paymentServiceClient;
+    private final MerchantServiceClient merchantServiceClient;
     private final OutboxEventPublisher outboxEventPublisher;
 
     private final SettlementRepository settlementRepository;
@@ -50,14 +53,18 @@ public class SettlementTransactionExecutor {
     @Transactional
     public void processForMerchant(UUID merchantId, LocalDate settlementDate) {
 
-        List<Payment> unsettledCapturedPayments = paymentLookupService.findUnsettledCapturedPayments(merchantId);
+        List<PaymentSettlementView> unsettledCapturedPayments = paymentServiceClient.findUnsettledCaptured(merchantId);
 
         log.info("Processing {} unsettled payment for merchantId: {} on {} date",
                 unsettledCapturedPayments.size(), merchantId, settlementDate);
 
         if (unsettledCapturedPayments.isEmpty()) return;
 
-        Money gross = unsettledCapturedPayments.stream().map(Payment::getMoney).reduce(Money::add).orElseThrow();
+        Integer grossAmount = unsettledCapturedPayments.stream().
+                map(PaymentSettlementView::amountUnits).
+                reduce(Integer::sum).orElse(0);
+
+        Money gross = Money.of(grossAmount, unsettledCapturedPayments.getFirst().currency());
 
         int fee = Math.toIntExact(Math.round(gross.getAmountUnits() * FEE_RATE));
         int gst = Math.toIntExact(Math.round(fee * GST_RATE));
@@ -77,13 +84,20 @@ public class SettlementTransactionExecutor {
         settlementRepository.save(settlement);
         try {
             List<SettlementPayment> links = new ArrayList<>();
-            for (Payment p : unsettledCapturedPayments) {
+            for (PaymentSettlementView p : unsettledCapturedPayments) {
                 links.add(SettlementPayment.builder().
-                        paymentId(new SettlementPaymentId(settlement.getPaymentId(),
-                                p.getId())).settlement(settlement).build());
+                        paymentId(new SettlementPaymentId(
+                                settlement.getId(),
+                                p.paymentId()
+                        )).settlement(settlement).build());
             }
             settlementPaymentRepository.saveAll(links);
-            SettlementBankDetails bankDetails = merchantLookupService.
+
+            List<UUID> paymentIds = unsettledCapturedPayments.stream()
+                    .map(PaymentSettlementView::paymentId).toList();
+            paymentServiceClient.markSettled(paymentIds);
+
+            SettlementBankDetails bankDetails = merchantServiceClient.
                     getSettlementBankDetails(merchantId);
 
             BankTransferResult bankTransferResult = bankTransferProcessor.

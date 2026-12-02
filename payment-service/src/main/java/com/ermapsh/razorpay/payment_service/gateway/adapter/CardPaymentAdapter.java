@@ -1,9 +1,11 @@
 package com.ermapsh.razorpay.payment_service.gateway.adapter;
 
+import com.ermapsh.razorpay.common_lib.dto.PaymentProcessorResponse;
+import com.ermapsh.razorpay.common_lib.dto.VaultChargeRequest;
+import com.ermapsh.razorpay.payment_service.client.VaultServiceClient;
 import com.ermapsh.razorpay.payment_service.gateway.PaymentAdapter;
 import com.ermapsh.razorpay.payment_service.gateway.dto.PaymentRequest;
 import com.ermapsh.razorpay.payment_service.gateway.dto.PaymentResult;
-import com.ermapsh.razorpay.payment_service.processor.dto.PaymentProcessorResponse;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -16,18 +18,27 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class CardPaymentAdapter implements PaymentAdapter {
 
-//    private final VaultService vaultService;
+    //    private final VaultService vaultService;
+    private final VaultServiceClient vaultServiceClient;
 
     @Override
     public PaymentResult initiate(PaymentRequest request) {
         String token = request.methodDetails().get("token").toString();
 
-        PaymentProcessorResponse res = vaultService.charge(token, request.paymentId(), request.amount(), request.methodDetails());
+        VaultChargeRequest vaultChargeRequest = new VaultChargeRequest(
+                UUID.fromString(token),
+                token,
+                request.amount(),
+                request.methodDetails()
+        );
 
-        return switch (res){
-            case PaymentProcessorResponse.Pending pending ->  new PaymentResult.Pending(pending.processorRef());
-            case PaymentProcessorResponse.Success success ->  new PaymentResult.Success(success.bankReference());
-            case PaymentProcessorResponse.Failure failure ->  new PaymentResult.Failure(failure.errorCode(), failure.errorDescription());
+        PaymentProcessorResponse res = vaultServiceClient.charge(vaultChargeRequest);
+
+        return switch (res) {
+            case PaymentProcessorResponse.Pending pending -> new PaymentResult.Pending(pending.processorRef());
+            case PaymentProcessorResponse.Success success -> new PaymentResult.Success(success.bankReference());
+            case PaymentProcessorResponse.Failure failure ->
+                    new PaymentResult.Failure(failure.errorCode(), failure.errorDescription());
 
         };
     }

@@ -1,8 +1,8 @@
 package com.ermapsh.razorpay.payment_service.dto.response;
 
-import com.ermapsh.razorpay.common.entity.Money;
-import com.ermapsh.razorpay.common.enums.PaymentMethod;
-import com.ermapsh.razorpay.common.enums.PaymentStatus;
+import com.ermapsh.razorpay.common_lib.entity.Money;
+import com.ermapsh.razorpay.common_lib.enums.PaymentMethod;
+import com.ermapsh.razorpay.common_lib.enums.PaymentStatus;
 import com.fasterxml.jackson.annotation.JsonInclude;
 
 import java.time.LocalDateTime;

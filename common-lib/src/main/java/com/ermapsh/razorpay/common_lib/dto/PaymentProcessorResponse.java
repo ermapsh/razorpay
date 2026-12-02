@@ -1,4 +1,4 @@
-package com.ermapsh.razorpay.payment_service.processor.dto;
+package com.ermapsh.razorpay.common_lib.dto;
 
 public sealed interface PaymentProcessorResponse permits
         PaymentProcessorResponse.Pending,

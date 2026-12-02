@@ -1,11 +1,11 @@
 package com.ermapsh.razorpay.payment_service.simulator;
 
-import com.ermapsh.razorpay.common.enums.ChaosMode;
-import com.ermapsh.razorpay.common.enums.PaymentStatus;
-import com.ermapsh.razorpay.common.util.RandomizerUtil;
-import com.ermapsh.razorpay.payment.entity.Payment;
-import com.ermapsh.razorpay.payment.repository.PaymentRepository;
-import com.ermapsh.razorpay.payment.service.PaymentService;
+import com.ermapsh.razorpay.common_lib.enums.ChaosMode;
+import com.ermapsh.razorpay.common_lib.enums.PaymentStatus;
+import com.ermapsh.razorpay.common_lib.util.RandomizerUtil;
+import com.ermapsh.razorpay.payment_service.entity.Payment;
+import com.ermapsh.razorpay.payment_service.repository.PaymentRepository;
+import com.ermapsh.razorpay.payment_service.service.PaymentService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;

@@ -5,9 +5,7 @@ import com.ermapsh.razorpay.common_lib.enums.OrderStatus;
 import com.ermapsh.razorpay.common_lib.exception.BusinessRuleViolationException;
 import com.ermapsh.razorpay.common_lib.exception.DuplicateResourceException;
 import com.ermapsh.razorpay.common_lib.exception.ResourceNotFoundException;
-
-import com.ermapsh.razorpay.merchant.service.CustomerService;
-
+import com.ermapsh.razorpay.payment_service.client.CustomerServiceClient;
 import com.ermapsh.razorpay.payment_service.dto.request.CreateOrderRequest;
 import com.ermapsh.razorpay.payment_service.dto.response.CreateOrderResponse;
 import com.ermapsh.razorpay.payment_service.dto.response.PaymentResponse;
@@ -42,7 +40,7 @@ public class OrderServiceImpl implements OrderService {
     private final PaymentRepository paymentRepository;
     private final PaymentMapper paymentMapper;
     private final CreateOrderResponseMapper createOrderResponseMapper;
-    private final CustomerService customerService;
+    private final CustomerServiceClient customerServiceClient;
     private final OutboxEventPublisher outboxEventPublisher;
 
     @Override
@@ -56,7 +54,7 @@ public class OrderServiceImpl implements OrderService {
 
         UUID customerId = null;
         if (request.customer() != null) {
-            customerId = customerService.findOrCreate(
+            customerId = customerServiceClient.findOrCreate(
                     merchantId,
                     request.customer().email(),
                     request.customer().name(),

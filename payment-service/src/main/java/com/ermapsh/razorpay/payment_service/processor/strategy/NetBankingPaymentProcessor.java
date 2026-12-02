@@ -1,9 +1,9 @@
 package com.ermapsh.razorpay.payment_service.processor.strategy;
 
+import com.ermapsh.razorpay.common_lib.dto.PaymentProcessorResponse;
 import com.ermapsh.razorpay.common_lib.util.RandomizerUtil;
 import com.ermapsh.razorpay.payment_service.processor.PaymentProcessor;
-import com.ermapsh.razorpay.payment_service.processor.dto.PaymentProcessorRequest;
-import com.ermapsh.razorpay.payment_service.processor.dto.PaymentProcessorResponse;
+import com.ermapsh.razorpay.common_lib.dto.PaymentProcessorRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
