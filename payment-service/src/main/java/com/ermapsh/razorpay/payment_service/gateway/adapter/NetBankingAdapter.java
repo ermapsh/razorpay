@@ -1,12 +1,12 @@
 package com.ermapsh.razorpay.payment_service.gateway.adapter;
 
-import com.ermapsh.razorpay.common_lib.dto.PaymentProcessorResponse;
+import com.ermapsh.razorpay.common_lib.dto.res.PaymentProcessorResponse;
 import com.ermapsh.razorpay.common_lib.enums.PaymentMethod;
 import com.ermapsh.razorpay.payment_service.gateway.PaymentAdapter;
 import com.ermapsh.razorpay.payment_service.gateway.dto.PaymentRequest;
 import com.ermapsh.razorpay.payment_service.gateway.dto.PaymentResult;
 import com.ermapsh.razorpay.payment_service.processor.PaymentProcessorRouter;
-import com.ermapsh.razorpay.common_lib.dto.PaymentProcessorRequest;
+import com.ermapsh.razorpay.common_lib.dto.req.PaymentProcessorRequest;
 import com.ermapsh.razorpay.payment_service.processor.strategy.NetBankingPaymentProcessor;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

@@ -1,6 +1,6 @@
 package com.ermapsh.razorpay.common_lib.exception;
 
-import com.ermapsh.razorpay.common_lib.dto.ApiResponse;
+import com.ermapsh.razorpay.common_lib.dto.res.ApiResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;

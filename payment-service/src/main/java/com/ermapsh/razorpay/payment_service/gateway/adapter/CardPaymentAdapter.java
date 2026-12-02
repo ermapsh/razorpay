@@ -1,7 +1,7 @@
 package com.ermapsh.razorpay.payment_service.gateway.adapter;
 
-import com.ermapsh.razorpay.common_lib.dto.PaymentProcessorResponse;
-import com.ermapsh.razorpay.common_lib.dto.VaultChargeRequest;
+import com.ermapsh.razorpay.common_lib.dto.res.PaymentProcessorResponse;
+import com.ermapsh.razorpay.common_lib.dto.req.VaultChargeRequest;
 import com.ermapsh.razorpay.payment_service.client.VaultServiceClient;
 import com.ermapsh.razorpay.payment_service.gateway.PaymentAdapter;
 import com.ermapsh.razorpay.payment_service.gateway.dto.PaymentRequest;

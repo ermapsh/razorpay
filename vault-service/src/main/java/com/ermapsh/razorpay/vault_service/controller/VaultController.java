@@ -1,7 +1,7 @@
 package com.ermapsh.razorpay.vault_service.controller;
 
 import com.ermapsh.razorpay.common_lib.context.MerchantContext;
-import com.ermapsh.razorpay.common_lib.dto.ApiResponse;
+import com.ermapsh.razorpay.common_lib.dto.res.ApiResponse;
 import com.ermapsh.razorpay.vault_service.dto.request.TokenizeRequest;
 import com.ermapsh.razorpay.vault_service.dto.response.TokenizeResponse;
 import com.ermapsh.razorpay.vault_service.service.VaultService;

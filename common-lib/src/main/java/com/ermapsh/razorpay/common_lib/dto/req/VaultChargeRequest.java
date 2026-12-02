@@ -1,4 +1,4 @@
-package com.ermapsh.razorpay.common_lib.dto;
+package com.ermapsh.razorpay.common_lib.dto.req;
 
 import com.ermapsh.razorpay.common_lib.entity.Money;
 

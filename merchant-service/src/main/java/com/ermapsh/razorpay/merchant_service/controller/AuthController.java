@@ -1,6 +1,6 @@
 package com.ermapsh.razorpay.merchant_service.controller;
 
-import com.ermapsh.razorpay.common_lib.dto.ApiResponse;
+import com.ermapsh.razorpay.common_lib.dto.res.ApiResponse;
 import com.ermapsh.razorpay.merchant_service.dto.request.AppUserLogInRequest;
 import com.ermapsh.razorpay.merchant_service.dto.request.MerchantSignupRequest;
 import com.ermapsh.razorpay.merchant_service.dto.response.AppUserLogInResponse;

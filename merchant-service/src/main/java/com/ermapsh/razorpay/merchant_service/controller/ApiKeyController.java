@@ -1,7 +1,7 @@
 package com.ermapsh.razorpay.merchant_service.controller;
 
 import com.ermapsh.razorpay.common_lib.context.MerchantContext;
-import com.ermapsh.razorpay.common_lib.dto.ApiResponse;
+import com.ermapsh.razorpay.common_lib.dto.res.ApiResponse;
 import com.ermapsh.razorpay.merchant_service.dto.request.CreateApiRequest;
 import com.ermapsh.razorpay.merchant_service.dto.response.ApiKeyCreateResponse;
 import com.ermapsh.razorpay.merchant_service.dto.response.GetAllApiByMerchant;

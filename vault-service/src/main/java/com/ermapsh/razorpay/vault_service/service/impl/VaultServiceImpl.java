@@ -1,8 +1,8 @@
 package com.ermapsh.razorpay.vault_service.service.impl;
 
-import com.ermapsh.razorpay.common_lib.dto.PaymentProcessorRequest;
-import com.ermapsh.razorpay.common_lib.dto.PaymentProcessorResponse;
-import com.ermapsh.razorpay.common_lib.dto.VaultChargeRequest;
+import com.ermapsh.razorpay.common_lib.dto.req.PaymentProcessorRequest;
+import com.ermapsh.razorpay.common_lib.dto.res.PaymentProcessorResponse;
+import com.ermapsh.razorpay.common_lib.dto.req.VaultChargeRequest;
 import com.ermapsh.razorpay.common_lib.enums.CardBrand;
 import com.ermapsh.razorpay.common_lib.exception.ResourceNotFoundException;
 import com.ermapsh.razorpay.common_lib.util.RandomizerUtil;

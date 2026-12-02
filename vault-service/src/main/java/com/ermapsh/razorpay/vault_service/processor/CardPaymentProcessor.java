@@ -1,7 +1,7 @@
 package com.ermapsh.razorpay.vault_service.processor;
 
-import com.ermapsh.razorpay.common_lib.dto.PaymentProcessorRequest;
-import com.ermapsh.razorpay.common_lib.dto.PaymentProcessorResponse;
+import com.ermapsh.razorpay.common_lib.dto.req.PaymentProcessorRequest;
+import com.ermapsh.razorpay.common_lib.dto.res.PaymentProcessorResponse;
 import com.ermapsh.razorpay.common_lib.util.RandomizerUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

@@ -1,4 +1,4 @@
-package com.ermapsh.razorpay.common_lib.dto;
+package com.ermapsh.razorpay.common_lib.dto.res;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import org.springframework.http.HttpStatus;
