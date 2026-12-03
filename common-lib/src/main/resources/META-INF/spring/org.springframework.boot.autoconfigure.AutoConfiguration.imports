@@ -3,3 +3,5 @@ com.ermapsh.razorpay.common_lib.config.SharedKafkaAutoConfiguration
 com.ermapsh.razorpay.common_lib.idempotency.SharedResilienceAutoConfiguration
 com.ermapsh.razorpay.common_lib.exception.SharedExceptionAutoConfiguration
 com.ermapsh.razorpay.common_lib.util.SharedSecurityAutoConfiguration
+com.ermapsh.razorpay.common_lib.cache.SharedCacheAutoConfiguration
+com.ermapsh.razorpay.common_lib.web.SharedWebFilterAutoConfiguration

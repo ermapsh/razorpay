@@ -1,4 +1,4 @@
-package com.ermapsh.razorpay.merchant_service.cache;
+package com.ermapsh.razorpay.common_lib.cache;
 
 import com.ermapsh.razorpay.common_lib.enums.Environment;
 
@@ -6,17 +6,17 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 public record ApiKeyCacheEntry(
-        UUID merchantId,
         String keyId,
         String keySecretHash,
         String previousKeySecretHash,
+        LocalDateTime gracePeriodExpiresAt,
+        UUID merchantId,
         Environment environment,
-        boolean enabled,
-        LocalDateTime rotatedAt,
-        LocalDateTime gracePeriodExpiresAt
+        boolean enabled
 ) {
 
-    public boolean isInGracePeriod(){
+    public boolean isInGracePeriod() {
         return gracePeriodExpiresAt != null && LocalDateTime.now().isBefore(gracePeriodExpiresAt);
     }
+
 }

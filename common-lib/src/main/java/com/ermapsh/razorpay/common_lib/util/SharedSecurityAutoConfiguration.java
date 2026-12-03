@@ -14,18 +14,24 @@ import org.springframework.web.context.annotation.RequestScope;
 public class SharedSecurityAutoConfiguration {
 
     @Bean
-    public SignerUtil sing() {
+    public SignerUtil signerUtil() {
         return new SignerUtil();
     }
 
     @Bean
     @ConditionalOnProperty(name = "vault.master-key")
-    public BytesEncryptor materKeyEncryptor(@Value("${vault.master-key}") String masterKey) {
+    public BytesEncryptor masterKeyEncryptor(@Value("${vault.master-key}") String masterKey) {
         return new AesEncryptionConfig().masterKeyEncryptor(masterKey);
     }
 
     @Bean
-    @RequestScope(proxyMode = ScopedProxyMode.TARGET_CLASS) // it will create later on
+    @ConditionalOnProperty(name = "webhook.secret-encryption-key")
+    public BytesEncryptor webhookSecretEncryptor(@Value("${webhook.secret-encryption-key}") String masterKey) {
+        return new AesEncryptionConfig().masterKeyEncryptor(masterKey);
+    }
+
+    @Bean
+    @RequestScope(proxyMode = ScopedProxyMode.TARGET_CLASS)
     public MerchantContext merchantContext() {
         return new MerchantContext();
     }

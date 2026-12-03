@@ -1,4 +1,4 @@
-package com.ermapsh.razorpay.merchant_service.cache;
+package com.ermapsh.razorpay.common_lib.cache;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -9,12 +9,12 @@ import tools.jackson.databind.ObjectMapper;
 import java.time.Duration;
 import java.util.Optional;
 
-@RequiredArgsConstructor
-@Slf4j
 @Component
+@Slf4j
+@RequiredArgsConstructor
 public class RedisApiKeyCache implements ApiKeyCache {
 
-    private static final String PREFIX = "apiKey";
+    private static final String PREFIX = "apikey:";
     private static final Duration TTL = Duration.ofMinutes(5);
 
     private final StringRedisTemplate stringRedisTemplate;
@@ -23,32 +23,42 @@ public class RedisApiKeyCache implements ApiKeyCache {
     @Override
     public Optional<ApiKeyCacheEntry> get(String keyId) {
         try {
-            String json = stringRedisTemplate.opsForValue().get(PREFIX + keyId);
-            if (json == null) return Optional.empty();
-
+            String json = stringRedisTemplate.opsForValue().get(PREFIX+keyId);
+            if (json == null) {
+                return Optional.empty();
+            }
             return Optional.of(objectMapper.readValue(json, ApiKeyCacheEntry.class));
         } catch (Exception e) {
-            log.warn("API key read failed, keyId: {}", keyId);
+            log.warn("ApiKey cache read filed, keyId: {}", keyId);
             return Optional.empty();
         }
     }
 
     @Override
     public void put(String keyId, ApiKeyCacheEntry entry) {
-        System.out.println("keyId: "+ keyId);
         try {
-            stringRedisTemplate.opsForValue().set(
-                    PREFIX + keyId,
+            stringRedisTemplate.opsForValue().set(PREFIX+keyId,
                     objectMapper.writeValueAsString(entry),
-                    TTL
-            );
+                    TTL);
         } catch (Exception e) {
-            log.warn("API key store failed, keyId: {}", keyId);
+            log.warn("ApiKey cache put failed, keyId: {}", keyId);
         }
     }
 
     @Override
     public void evict(String keyId) {
-        stringRedisTemplate.delete(PREFIX + keyId);
+        stringRedisTemplate.delete(PREFIX+keyId);
     }
 }
+
+
+
+
+
+
+
+
+
+
+
+

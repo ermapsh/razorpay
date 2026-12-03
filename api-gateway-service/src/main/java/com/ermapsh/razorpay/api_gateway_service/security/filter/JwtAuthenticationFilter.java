@@ -1,7 +1,7 @@
-package com.ermapsh.razorpay.merchant_service.security.filter;
+package com.ermapsh.razorpay.merchant.security.filter;
 
-import com.ermapsh.razorpay.common_lib.context.MerchantContext;
-import com.ermapsh.razorpay.merchant_service.security.JwtUtil;
+import com.ermapsh.razorpay.merchant.security.JwtUtil;
+import com.ermapsh.razorpay.merchant.security.MerchantContext;
 import io.jsonwebtoken.Claims;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
