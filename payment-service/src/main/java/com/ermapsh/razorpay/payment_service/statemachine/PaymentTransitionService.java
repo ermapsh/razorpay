@@ -9,7 +9,6 @@ import com.ermapsh.razorpay.payment_service.entity.PaymentTransitionLog;
 import com.ermapsh.razorpay.payment_service.repository.PaymentTransitionLogRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.security.core.parameters.P;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
