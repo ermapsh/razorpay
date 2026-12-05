@@ -3,3 +3,27 @@ spring:
     name: payment-service
   config:
     import: configserver:http://localhost:8888
+
+logging:
+  level:
+    root: INFO
+
+    # Your application logs
+    com.ermapsh.razorpay.payment_service: DEBUG
+
+    # Spring MVC request handling
+    org.springframework.web: DEBUG
+
+    # Spring Security
+    org.springframework.security: DEBUG
+
+    # Feign client
+    org.springframework.cloud.openfeign: DEBUG
+
+    # Hibernate SQL queries
+    org.hibernate.SQL: DEBUG
+
+    # Hibernate query parameter values (local debugging only)
+    org.hibernate.orm.jdbc.bind: TRACE
+
+debug: true

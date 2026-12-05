@@ -1,4 +1,4 @@
-package com.ermapsh.razorpay.merchant_service.security;
+package com.ermapsh.razorpay.operations_service.config;
 
 import com.ermapsh.razorpay.common_lib.idempotency.IdempotencyFilter;
 import jakarta.servlet.Filter;
@@ -13,10 +13,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 @Configuration
 @RequiredArgsConstructor
 public class WebSecurityConfig {
-    /*
-    private static final String[] JWT_ROUTES = {"/api/v1/auth/**", "/api/v1/merchant/**", "/api/v1/admin/**", "/actuator/**", "/webhook/**"};
-    private static final String[] API_KEY_ROUTES = {"/api/v1/orders/**", "/api/v1/payments/**", "/api/v1/order/**", "/api/v1/vault/**"};
-     */
     private final IdempotencyFilter idempotencyFilter;
 
     @Bean
@@ -26,11 +22,4 @@ public class WebSecurityConfig {
         registrationBean.addUrlPatterns("/*");
         return registrationBean;
     }
-
-
-    @Bean
-    public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
-    }
-
 }

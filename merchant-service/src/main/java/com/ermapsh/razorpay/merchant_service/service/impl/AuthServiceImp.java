@@ -2,6 +2,7 @@ package com.ermapsh.razorpay.merchant_service.service.impl;
 
 import com.ermapsh.razorpay.common_lib.enums.MerchantStatus;
 import com.ermapsh.razorpay.common_lib.enums.UserRole;
+import com.ermapsh.razorpay.common_lib.exception.BusinessRuleViolationException;
 import com.ermapsh.razorpay.common_lib.exception.DuplicateResourceException;
 import com.ermapsh.razorpay.common_lib.exception.ResourceNotFoundException;
 import com.ermapsh.razorpay.merchant_service.dto.request.AppUserLogInRequest;
@@ -17,8 +18,7 @@ import com.ermapsh.razorpay.merchant_service.security.JwtUtil;
 import com.ermapsh.razorpay.merchant_service.service.AuthService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.apache.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,7 +32,6 @@ public class AuthServiceImp implements AuthService {
     private final AppUserRepository appUserRepository;
     private final MerchantSignupResponseMapper merchantMapper;
     private final PasswordEncoder passwordEncoder;
-    private final AuthenticationManager authenticationManager;
     private final JwtUtil jwtUtil;
 
     @Override
@@ -40,7 +39,7 @@ public class AuthServiceImp implements AuthService {
     public MerchantSignupResponse signup(MerchantSignupRequest request) {
         // Check if the email already exists
         if (merchantRepository.existsByEmail(request.email())) {
-            throw new DuplicateResourceException("Email already exists "  + request.email());
+            throw new DuplicateResourceException("Email already exists " + request.email());
         }
 
         if (merchantRepository.existsByBusinessName(request.businessName())) {
@@ -81,13 +80,13 @@ public class AuthServiceImp implements AuthService {
 
     @Override
     public AppUserLogInResponse login(AppUserLogInRequest request) {
-        authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(request.email(), request.password())
+        AppUser appUser = appUserRepository.findByEmail(request.email()).orElseThrow(() ->
+                new ResourceNotFoundException("User not found:" + request.email())
         );
 
-        AppUser appUser = appUserRepository.findByEmail(request.email()).orElseThrow(()->
-                new ResourceNotFoundException("User not found:"+ request.email())
-        );
+        if (appUser == null || !passwordEncoder.matches(request.password(), appUser.getPasswordHash())) {
+            throw new BusinessRuleViolationException(HttpStatus.SC_UNAUTHORIZED, "Invalid email or password");
+        }
 
         String token = jwtUtil.generateAccessToken(request.email(), appUser.getMerchant().getId(),
                 appUser.getUserRole().toString());

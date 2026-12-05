@@ -1,4 +1,4 @@
-package com.ermapsh.razorpay.merchant_service.security;
+package com.ermapsh.razorpay.vault_service.config;
 
 import com.ermapsh.razorpay.common_lib.idempotency.IdempotencyFilter;
 import jakarta.servlet.Filter;
@@ -25,12 +25,6 @@ public class WebSecurityConfig {
         registrationBean.setOrder(Ordered.HIGHEST_PRECEDENCE + 2);
         registrationBean.addUrlPatterns("/*");
         return registrationBean;
-    }
-
-
-    @Bean
-    public PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
     }
 
 }

@@ -1,63 +1,31 @@
-package com.ermapsh.razorpay.merchant.security.filter;
+package com.ermapsh.razorpay.api_gateway_service.security.filter;
 
-import com.ermapsh.razorpay.merchant.security.JwtUtil;
-import com.ermapsh.razorpay.merchant.security.MerchantContext;
+import com.ermapsh.razorpay.api_gateway_service.security.exception.GatewayAuthenticationException;
+import com.ermapsh.razorpay.api_gateway_service.security.JwtVerifier;
 import io.jsonwebtoken.Claims;
-import jakarta.servlet.FilterChain;
-import jakarta.servlet.ServletException;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
-import org.springframework.web.filter.OncePerRequestFilter;
-import org.springframework.web.servlet.HandlerExceptionResolver;
 
-import java.io.IOException;
-import java.util.List;
-import java.util.UUID;
+import java.util.Map;
 
 @Component
 @Slf4j
 @RequiredArgsConstructor
-public class JwtAuthenticationFilter extends OncePerRequestFilter {
+public class JwtAuthenticationFilter {
 
-    private final JwtUtil jwtUtil;
-    private final HandlerExceptionResolver handlerExceptionResolver;
-    private final MerchantContext merchantContext;
+    private final JwtVerifier jwtVerifier;
 
-    @Override
-    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
-
-        log.info("Incoming request: {}", request.getRequestURI());
-
+    public Map<String, String> authenticate(String token) {
+        Claims claims;
         try {
-            final String authorizationHeader = request.getHeader("Authorization");
-            if (authorizationHeader == null || !authorizationHeader.startsWith("Bearer")) {
-                filterChain.doFilter(request, response);
-                return;
-            }
-
-            String jwtToken = authorizationHeader.substring("Bearer ".length());
-
-            Claims claims = jwtUtil.verifyAccessToken(jwtToken);
-
-            if (claims != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-                var auth = new UsernamePasswordAuthenticationToken(claims.getSubject(), null,
-                        List.of(new SimpleGrantedAuthority("ROLE_" + jwtUtil.extractRole(claims)))
-                );
-
-                SecurityContextHolder.getContext().setAuthentication(auth);
-
-                merchantContext.setMerchantId(UUID.fromString(jwtUtil.extractMerchantId(claims)));
-            }
-
-            filterChain.doFilter(request, response);
+            claims = jwtVerifier.verify(token);
         } catch (Exception e) {
-            handlerExceptionResolver.resolveException(request, response, null, e);
+            throw new GatewayAuthenticationException("Invalid or expired token");
         }
-    }
-}
+
+        return Map.of(
+                "X-Merchant-Id", jwtVerifier.extractMerchantId(claims),
+                "X-User-Role", jwtVerifier.extractRole(claims)
+        );
+    }}

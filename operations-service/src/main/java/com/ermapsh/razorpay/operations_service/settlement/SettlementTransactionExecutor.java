@@ -130,10 +130,10 @@ public class SettlementTransactionExecutor {
         if (errorCode == null) {
             settlement.setStatus(SettlementStatus.PROCESSED);
             settlement.setProcessedAt(LocalDateTime.now());
-            settlementRepository.save(settlement);
+            settlement = settlementRepository.save(settlement);
             log.info("Settlement Processed successfully, settlement : {}", settlementId);
 
-            List<SettlementPayment> list = settlementPaymentRepository.findBySettlement();
+            List<SettlementPayment> list = settlementPaymentRepository.findBySettlement(settlement);
             List<UUID> paymentIds = list.stream().map(SettlementPayment::getPaymentId)
                     .map(SettlementPaymentId::getPaymentId)
                     .toList();

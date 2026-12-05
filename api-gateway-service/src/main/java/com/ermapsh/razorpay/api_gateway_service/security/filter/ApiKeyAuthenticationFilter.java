@@ -1,177 +1,142 @@
-package com.ermapsh.razorpay.merchant.security.filter;
+package com.ermapsh.razorpay.api_gateway_service.security.filter;
 
-import com.ermapsh.razorpay.common.exception.RateLimiterException;
-import com.ermapsh.razorpay.common.ratelimit.RateLimitResult;
-import com.ermapsh.razorpay.common.ratelimit.RateLimiter;
-import com.ermapsh.razorpay.merchant.cache.ApiKeyCache;
-import com.ermapsh.razorpay.merchant.cache.ApiKeyCacheEntry;
-import com.ermapsh.razorpay.merchant.entity.ApiKey;
-import com.ermapsh.razorpay.merchant.repository.ApiKeyRepository;
-import com.ermapsh.razorpay.merchant.security.MerchantContext;
-import jakarta.servlet.FilterChain;
-import jakarta.servlet.ServletException;
-import jakarta.servlet.http.HttpServletRequest;
+import com.ermapsh.razorpay.api_gateway_service.client.ApiKeyLookupClient;
+import com.ermapsh.razorpay.api_gateway_service.security.exception.GatewayAuthenticationException;
+import com.ermapsh.razorpay.common_lib.cache.ApiKeyCache;
+import com.ermapsh.razorpay.common_lib.cache.ApiKeyCacheEntry;
+import com.ermapsh.razorpay.common_lib.exception.RateLimiterException;
+import com.ermapsh.razorpay.common_lib.ratelimit.RateLimitResult;
+import com.ermapsh.razorpay.common_lib.ratelimit.RateLimiter;
+import feign.FeignException;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.authentication.BadCredentialsException;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Component;
-import org.springframework.web.filter.OncePerRequestFilter;
-import org.springframework.web.servlet.HandlerExceptionResolver;
 
-import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.time.Duration;
 import java.util.Base64;
-import java.util.List;
+import java.util.Map;
 
 @Component
 @Slf4j
 @RequiredArgsConstructor
-public class ApiKeyAuthenticationFilter extends OncePerRequestFilter {
-
-    @Value("${app.rate-limit.use-case.api-key.requests-per-minute}")
-    private Integer requestPerMin;
-
+public class ApiKeyAuthenticationFilter {
     private static final String BASIC_PREFIX = "Basic ";
+    private static final String SECRET_VERIFY_PREFIX = "apikey:secret-verified:";
+    private static final Duration SECRET_VERIFY_TTL = Duration.ofSeconds(30);
+    private static final BCryptPasswordEncoder BCRYPT = new BCryptPasswordEncoder();
 
-    private final ApiKeyRepository apiKeyRepository;
-    private final BCryptPasswordEncoder BCrypt = new BCryptPasswordEncoder();
-    private final MerchantContext merchantContext;
-    private final HandlerExceptionResolver handlerExceptionResolver;
     private final ApiKeyCache apiKeyCache;
+    private final ApiKeyLookupClient apiKeyLookupClient;
     private final RateLimiter rateLimiter;
+    private final StringRedisTemplate stringRedisTemplate;
 
-    @Override
-    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
+    @Value("${app.rate-limit.use-case.api-key.requests-per-minute:60}")
+    private int requestsPerMinute;
 
-        log.info("Incoming request: {}", request.getRequestURI());
-
-        try {
-
-            String authorizationHeader = request.getHeader("Authorization");
-
-            // Same idea as JwtAuthenticationFilter:
-            // If this request doesn't contain Basic Auth,
-            // let the request continue.
-            if (authorizationHeader == null || !authorizationHeader.startsWith(BASIC_PREFIX)) {
-                filterChain.doFilter(request, response);
-                return;
-            }
-
-            // Decode keyId:secret
-            String[] credentials = decodeHeader(authorizationHeader);
-
-            if (credentials == null) throw new BadCredentialsException("Malformed API key header");
-
-            String keyId = credentials[0];
-            String secretKey = credentials[1];
-
-            ApiKeyCacheEntry apiKeyEntry = apiKeyCache.get(keyId).orElseGet(() -> loadAndCache(keyId));
-
-            // Check enabled
-            if (apiKeyEntry == null || !apiKeyEntry.enabled() || !secretMatches(secretKey, apiKeyEntry))
-                throw new BadCredentialsException("API key is disabled");
-
-            RateLimitResult rateLimitResult = rateLimiter.check("apiKey:"+keyId, requestPerMin, 60 );
-
-            if (!rateLimitResult.isAllowed()) {
-                log.warn("Too many requests for keyId: {}", keyId);
-                response.setHeader(
-                        "Retry-After",
-                        String.valueOf(rateLimitResult.retryAfterSeconds())
-                );
-
-                throw new RateLimiterException(
-                        "Too many requests. Please try again later.",
-                        rateLimitResult.retryAfterSeconds()
-                );
-            }
-
-            response.setHeader("X-RateLimit", String.valueOf(requestPerMin));
-            response.setHeader("X-RateLimit-Remaining", String.valueOf(rateLimitResult.remaining()));
-
-            // Check secret
-            if (!secretMatches(secretKey, apiKeyEntry)) throw new BadCredentialsException("Invalid API key");
-
-            // Create authentication
-            var auth = new UsernamePasswordAuthenticationToken(keyId, null, List.of(new SimpleGrantedAuthority("API_KEY_ROLE")));
-
-            SecurityContextHolder.getContext().setAuthentication(auth);
-
-            // Set MerchantContext
-            merchantContext.setMerchantId(apiKeyEntry.merchantId());
-            merchantContext.setKeyId(apiKeyEntry.keyId());
-
-            log.info("API key authenticated successfully. keyId={}, merchantId={}", apiKeyEntry.keyId(), apiKeyEntry.merchantId());
-
-            // Continue
-            filterChain.doFilter(request, response);
-        } catch (Exception e) {
-
-            log.error("API key authentication failed: {}", e.getMessage());
-
-            SecurityContextHolder.clearContext();
-            merchantContext.clear();
-
-            handlerExceptionResolver.resolveException(request, response, null, e);
+    public Map<String, String> authenticate(String authHeader, HttpServletResponse response) {
+        String[] credentials = decodeBasic(authHeader);
+        if (credentials == null) {
+            throw new GatewayAuthenticationException("Malformed API key header");
         }
+
+        String keyId = credentials[0];
+        String rawSecret = credentials[1];
+
+        ApiKeyCacheEntry entry = apiKeyCache.get(keyId).orElseGet(
+                () -> loadAndCache(keyId)
+        );
+
+        if (entry == null || !entry.enabled() || !secretMatches(rawSecret, entry)) {
+            throw new GatewayAuthenticationException("Invalid or missing API key");
+        }
+
+        RateLimitResult rateLimitResult = rateLimiter.check("apikey:" + keyId, requestsPerMinute, 60);
+        if (!rateLimitResult.isAllowed()) {
+            throw new RateLimiterException("Too many requests", rateLimitResult.retryAfterSeconds());
+        }
+
+        response.setHeader("X-RateLimit-Limit", String.valueOf(requestsPerMinute));
+        response.setHeader("X-RateLimit-Remaining", String.valueOf(rateLimitResult.remaining()));
+
+        return Map.of(
+                "X-Merchant-Id", entry.merchantId().toString(),
+                "X-Environment", entry.environment().name(),
+                "X-Key-Id", entry.keyId()
+        );
     }
 
     private ApiKeyCacheEntry loadAndCache(String keyId) {
-        // Find API key
-        ApiKey apiKey = apiKeyRepository.findByKeyId(keyId).orElse(null);
-        if (apiKey == null) return null;
-        ApiKeyCacheEntry apiKeyCacheEntry = new ApiKeyCacheEntry(
-                apiKey.getMerchant().getId(),
-                apiKey.getKeyId(),
-                apiKey.getKeySecretHash(),
-                apiKey.getPreviousKeySecretHash(),
-                apiKey.getEnvironment(),
-                apiKey.isEnabled(),
-                apiKey.getRotatedAt(),
-                apiKey.getGracePeriodExpiresAt()
-        );
-        apiKeyCache.put(apiKey.getKeyId(), apiKeyCacheEntry);
-        return apiKeyCacheEntry;
+        try {
+            ApiKeyCacheEntry entry =
+                    apiKeyLookupClient.findByKeyId(keyId);
+
+            apiKeyCache.put(keyId, entry);
+
+            log.info("API key loaded successfully: {}", keyId);
+
+            return entry;
+
+        } catch (FeignException.NotFound e) {
+            log.warn("API key not found in Merchant Service: {}", keyId);
+            throw new GatewayAuthenticationException("Invalid API key");
+
+        } catch (Exception e) {
+            log.error("API key lookup service failed for keyId={}", keyId, e);
+            throw new IllegalStateException("API key lookup unavailable", e);
+        }
     }
 
-    private boolean secretMatches(String rawSecret, ApiKeyCacheEntry apiKeyEntry) {
-        if (BCrypt.matches(rawSecret, apiKeyEntry.keySecretHash())) return true;
-        return apiKeyEntry.isInGracePeriod() &&
-               apiKeyEntry.previousKeySecretHash() != null
-               && BCrypt.matches(rawSecret, apiKeyEntry.previousKeySecretHash());
-    }
+    private boolean secretMatches(String rawSecret, ApiKeyCacheEntry entry) {
 
-    private String[] decodeHeader(String header) {
+        String cacheKey = SECRET_VERIFY_PREFIX + entry.keyId() + ":" + entry.keySecretHash() + ":" + sha256(rawSecret);
 
         try {
+            if (Boolean.TRUE.equals(stringRedisTemplate.hasKey(cacheKey))) {
+                return true;
+            }
+        } catch (Exception e) {
+            log.warn("Secret verification cache read failed, keyId: {}", entry.keyId());
+        }
 
+        boolean matches = BCRYPT.matches(rawSecret, entry.keySecretHash())
+                || (entry.isInGracePeriod()
+                && entry.previousKeySecretHash() != null
+                && BCRYPT.matches(rawSecret, entry.previousKeySecretHash()));
+
+        if (matches) {
+            try {
+                stringRedisTemplate.opsForValue().set(cacheKey, "true", SECRET_VERIFY_TTL);
+            } catch (Exception e) {
+                log.warn("Secret verification cache put failed, keyId: {}", entry.keyId());
+            }
+        }
+
+        return matches;
+    }
+
+    private String sha256(String value) {
+        try {
+            byte[] hash = MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
+            return Base64.getUrlEncoder().withoutPadding().encodeToString(hash);
+        } catch (Exception e) {
+            throw new IllegalStateException("SHA-256 unavailable", e);
+        }
+    }
+
+    private String[] decodeBasic(String header) {
+        try {
             String encoded = header.substring(BASIC_PREFIX.length());
-
             String decoded = new String(Base64.getDecoder().decode(encoded), StandardCharsets.UTF_8);
-
-            int colon = decoded.indexOf(":");
-
-            if (colon <= 0) {
-                return null;
-            }
-
-            String keyId = decoded.substring(0, colon);
-
-            String secretKey = decoded.substring(colon + 1);
-
-            if (secretKey.isBlank()) {
-                return null;
-            }
-
-            return new String[]{keyId, secretKey};
-
-        } catch (IllegalArgumentException e) {
+            int colon = decoded.indexOf(':');
+            if (colon < 1) return null;
+            return new String[]{decoded.substring(0, colon), decoded.substring(colon + 1)};
+        } catch (Exception e) {
             return null;
         }
     }

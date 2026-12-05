@@ -1,5 +1,6 @@
 package com.ermapsh.razorpay.operations_service.repository;
 
+import com.ermapsh.razorpay.operations_service.entity.Settlement;
 import com.ermapsh.razorpay.operations_service.entity.SettlementPayment;
 import com.ermapsh.razorpay.operations_service.entity.SettlementPaymentId;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -7,5 +8,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
 
 public interface SettlementPaymentRepository extends JpaRepository<SettlementPayment, SettlementPaymentId> {
-    List<SettlementPayment> findBySettlement();
+    List<SettlementPayment> findBySettlement(Settlement settlement);
 }

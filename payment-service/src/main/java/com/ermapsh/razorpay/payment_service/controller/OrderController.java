@@ -8,6 +8,7 @@ import com.ermapsh.razorpay.payment_service.dto.response.PaymentResponse;
 import com.ermapsh.razorpay.payment_service.service.OrderService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -15,8 +16,9 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/v1/order")
+@RequestMapping("/v1/order")
 @RequiredArgsConstructor
+@Slf4j
 public class OrderController {
 
     private final OrderService orderService;
@@ -24,6 +26,8 @@ public class OrderController {
 
     @PostMapping("")
     public ResponseEntity<ApiResponse<CreateOrderResponse>> createOrder(@RequestBody @Valid CreateOrderRequest request) {
+        log.info("Create Order API reached. MerchantId={}",
+                merchantContext.getMerchantId());
         return ApiResponse.created("order created successfully", orderService.createOrder(merchantContext.getMerchantId(), request));
     }
 

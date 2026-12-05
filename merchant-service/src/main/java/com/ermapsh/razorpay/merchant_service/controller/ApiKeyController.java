@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/v1/merchant/api-keys")
+@RequestMapping("/v1/merchant/api-keys")
 @RequiredArgsConstructor
 public class ApiKeyController {
 

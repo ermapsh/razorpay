@@ -1,4 +1,4 @@
-package com.codingshuttle.razorpay.api_gateway_service.security;
+package com.ermapsh.razorpay.api_gateway_service.security;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;

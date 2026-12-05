@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/api/v1/vault")
+@RequestMapping("/v1/vault")
 public class VaultController {
 
     private final VaultService vaultService;

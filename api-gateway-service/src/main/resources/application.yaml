@@ -1,0 +1,20 @@
+spring:
+  application:
+    name: api-gateway-service
+  config:
+    import: configserver:http://localhost:8888
+
+logging:
+  level:
+    root: INFO
+
+    com.ermapsh.razorpay: DEBUG
+
+    org.springframework.cloud.gateway: DEBUG
+    org.springframework.cloud.loadbalancer: DEBUG
+    org.springframework.cloud.openfeign: DEBUG
+
+    feign: DEBUG
+
+    org.springframework.data.redis: DEBUG
+    io.lettuce.core: DEBUG

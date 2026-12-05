@@ -23,7 +23,7 @@ public class RedisApiKeyCache implements ApiKeyCache {
     @Override
     public Optional<ApiKeyCacheEntry> get(String keyId) {
         try {
-            String json = stringRedisTemplate.opsForValue().get(PREFIX+keyId);
+            String json = stringRedisTemplate.opsForValue().get(PREFIX + keyId);
             if (json == null) {
                 return Optional.empty();
             }
@@ -37,7 +37,7 @@ public class RedisApiKeyCache implements ApiKeyCache {
     @Override
     public void put(String keyId, ApiKeyCacheEntry entry) {
         try {
-            stringRedisTemplate.opsForValue().set(PREFIX+keyId,
+            stringRedisTemplate.opsForValue().set(PREFIX + keyId,
                     objectMapper.writeValueAsString(entry),
                     TTL);
         } catch (Exception e) {
@@ -47,7 +47,7 @@ public class RedisApiKeyCache implements ApiKeyCache {
 
     @Override
     public void evict(String keyId) {
-        stringRedisTemplate.delete(PREFIX+keyId);
+        stringRedisTemplate.delete(PREFIX + keyId);
     }
 }
 
