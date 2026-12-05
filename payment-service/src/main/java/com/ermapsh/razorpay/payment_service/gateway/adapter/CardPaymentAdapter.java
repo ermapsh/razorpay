@@ -26,7 +26,7 @@ public class CardPaymentAdapter implements PaymentAdapter {
         String token = request.methodDetails().get("token").toString();
 
         VaultChargeRequest vaultChargeRequest = new VaultChargeRequest(
-                UUID.fromString(token),
+                request.paymentId(),
                 token,
                 request.amount(),
                 request.methodDetails()
