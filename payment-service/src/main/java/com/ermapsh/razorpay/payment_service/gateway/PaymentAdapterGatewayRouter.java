@@ -49,6 +49,6 @@ public class PaymentAdapterGatewayRouter {
 
     @Transactional(readOnly = true)
     public Optional<PaymentResponse> findExistingAttempt(UUID merchantId, String idempotencyKey) {
-        return paymentRepository.findByMerchantIdAndIdempotencyKey(merchantId, idempotencyKey).map(paymentMapper::toResponse);
+        return paymentRepository.findByMerchantIdAndIdempotency(merchantId, idempotencyKey).map(paymentMapper::toResponse);
     }
 }
