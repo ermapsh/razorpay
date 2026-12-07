@@ -17,6 +17,8 @@ import com.ermapsh.razorpay.payment_service.outbox.OutboxEventPublisher;
 import com.ermapsh.razorpay.payment_service.repository.OrderRepository;
 import com.ermapsh.razorpay.payment_service.repository.PaymentRepository;
 import com.ermapsh.razorpay.payment_service.service.OrderService;
+import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
+import io.github.resilience4j.retry.annotation.Retry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -45,6 +47,8 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     @Transactional
+    @CircuitBreaker(name = "merchant-service")
+    @Retry(name = "merchant-service")
     public CreateOrderResponse createOrder(UUID merchantId, CreateOrderRequest request) {
 //        System.out.println("${defaultOrderExpiryMinutes}");
         if (request.receipt() != null &&

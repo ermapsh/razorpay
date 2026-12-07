@@ -16,6 +16,7 @@ import com.ermapsh.razorpay.payment_service.mapper.PaymentMapper;
 import com.ermapsh.razorpay.payment_service.outbox.OutboxEventPublisher;
 import com.ermapsh.razorpay.payment_service.repository.OrderRepository;
 import com.ermapsh.razorpay.payment_service.repository.PaymentRepository;
+import com.ermapsh.razorpay.payment_service.saga.PaymentAuthorizationRecorder;
 import com.ermapsh.razorpay.payment_service.service.PaymentService;
 import com.ermapsh.razorpay.payment_service.statemachine.PaymentTransitionService;
 import lombok.RequiredArgsConstructor;
@@ -38,11 +39,12 @@ public class PaymentServiceImpl implements PaymentService {
     private final PaymentMapper paymentMapper;
     private final PaymentTransitionService paymentTransitionService;
     private final OutboxEventPublisher outboxEventPublisher;
+    private final PaymentAuthorizationRecorder paymentAuthorizationRecorder;
 
     @Override
     // @Transactional(isolation = Isolation.REPEATABLE_READ) // optimistic locking
     // will take care of it, so remove isolation level
-    @Transactional
+    // @Transactional // remove due to implementing saga
     public PaymentResponse initiate(UUID merchantId, PaymentInitRequest request) {
         /*
          * if(paymentMethod == PaymentMethod.CARD){
@@ -70,74 +72,26 @@ public class PaymentServiceImpl implements PaymentService {
         // throw new ResourceNotFoundException("Order is Invalid");
         // });
 
-        /* no other thread can read this data at a time this running */
-        Order order = orderRepository.findByIdAndMerchantIdForUpdate(request.orderId(), merchantId)
-                .orElseThrow(() -> new ResourceNotFoundException("Order is Invalid"));
-
-        if (order.getStatus() != OrderStatus.CREATED && order.getStatus() != OrderStatus.ATTEMPTED) {
-            throw new ResourceNotFoundException("Order cannot accept payment in status: " + order.getStatus());
-        }
-
-        order.setStatus(OrderStatus.ATTEMPTED);
-        order.setAttempts(order.getAttempts() + 1);
-
-        Payment payment = Payment.builder()
-                .order(order)
-                .merchantId(merchantId)
-                .money(order.getAmount())
-                .idempotency(UUID.randomUUID().toString())
-                .paymentMethod(request.method())
-                .methodDetails(request.methodDetails())
-                .paymentStatus(PaymentStatus.CREATED)
-                .build();
-
-        Payment savedPayment = paymentRepository.save(payment);
-        log.warn("savedPayment {}", savedPayment.getId());
+        Payment payment = paymentAuthorizationRecorder.recordPayment(merchantId, request);
 
         PaymentRequest paymentRequest = new PaymentRequest(
-                savedPayment.getId(),
-                order.getId(),
+                payment.getId(),
+                payment.getOrder().getId(),
                 merchantId,
-                savedPayment.getMoney(),
-                savedPayment.getPaymentMethod(),
-                savedPayment.getMethodDetails());
+                payment.getMoney(),
+                payment.getPaymentMethod(),
+                payment.getMethodDetails());
 
-        paymentTransitionService.apply(payment, PaymentEvent.AUTHORIZE_ATTEMPT);
-
-        PaymentResult result = paymentAdapterGatewayRouter.initiate(paymentRequest); // it will choose the payment
-        // adapter -> and adapter will
-        // choose payment processor
-        switch (result) {
-            case PaymentResult.Pending(String registrationRef) -> payment.setProcessorReference(registrationRef);
-            case PaymentResult.Failure(String errorCode, String errorDescription) -> {
-                // payment.setPaymentStatus(PaymentStatus.FAILED);
-
-                paymentTransitionService.apply(payment, PaymentEvent.AUTHORIZE_FAIL);
-                payment.setErrorCode(errorCode);
-                payment.setErrorDescription(errorDescription);
-            }
-            case PaymentResult.Success(String bankReference) -> {
-
-            }
-            default -> throw new IllegalStateException("Unexpected value: " + result);
+        PaymentResult result = null;
+        try {
+            result = paymentAdapterGatewayRouter.initiate(paymentRequest);
+        } catch (Exception e) {
+            paymentAuthorizationRecorder.compensateForAuthorizationFailure(payment.getId(),
+                    "PAYMENT_GATEWAY_ROUTER_UNREACHABLE", e.getMessage()
+            );
         }
 
-        payment = paymentRepository.save(payment);
-        order = orderRepository.save(order);
-        outboxEventPublisher.publish(EventAggregateType.PAYMENT, payment.getId(), "PAYMENT_CREATED",
-                Map.of(
-                        "orderId", order.getId(),
-                        "paymentId", payment.getId(),
-                        "merchantId", merchantId.toString(),
-                        "paymentStatus", payment.getPaymentStatus().name(),
-                        "amountUnits", order.getAmount().getAmountUnits(),
-                        "amountCurrency", order.getAmount().getCurrency(),
-                        "paymentMethod", payment.getPaymentMethod()
-                )
-        );
-
-
-        return paymentMapper.toResponse(payment);
+        return paymentAuthorizationRecorder.applyGatewayResult(payment.getId(), result);
     }
 
     @Override

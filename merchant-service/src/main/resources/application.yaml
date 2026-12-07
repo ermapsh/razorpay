@@ -3,18 +3,3 @@ spring:
     name: merchant-service
   config:
     import: configserver:http://localhost:8888
-
-logging:
-  level:
-    root: INFO
-
-    com.ermapsh.razorpay.merchant_service: DEBUG
-
-    org.springframework.web: DEBUG
-    org.springframework.security: DEBUG
-    org.springframework.cloud.openfeign: DEBUG
-
-    org.hibernate.SQL: DEBUG
-    org.hibernate.orm.jdbc.bind: TRACE
-
-debug: true

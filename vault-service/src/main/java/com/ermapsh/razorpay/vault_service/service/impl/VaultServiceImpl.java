@@ -25,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 
 @Slf4j
 @Service
@@ -97,7 +98,7 @@ public class VaultServiceImpl implements VaultService {
             PaymentProcessorRequest paymentProcessorRequest = PaymentProcessorRequest.card(request.paymentId(), pan, expiry,
                     request.amount(), request.methodDetails());
 
-            PaymentProcessorResponse res = cardPaymentProcessor.charge(paymentProcessorRequest);
+            PaymentProcessorResponse res = cardPaymentProcessor.charge(paymentProcessorRequest).get(5, TimeUnit.SECONDS);
 
             log.info("Vault charge registered, token={}**** ", request.token().substring(0, 4));
             return res;

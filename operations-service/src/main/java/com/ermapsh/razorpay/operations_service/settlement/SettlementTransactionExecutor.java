@@ -7,8 +7,6 @@ import com.ermapsh.razorpay.common_lib.enums.EventAggregateType;
 import com.ermapsh.razorpay.common_lib.enums.SettlementStatus;
 import com.ermapsh.razorpay.common_lib.exception.ResourceNotFoundException;
 
-import com.ermapsh.razorpay.operations_service.client.MerchantServiceClient;
-import com.ermapsh.razorpay.operations_service.client.PaymentServiceClient;
 import com.ermapsh.razorpay.operations_service.entity.Settlement;
 import com.ermapsh.razorpay.operations_service.entity.SettlementPayment;
 import com.ermapsh.razorpay.operations_service.entity.SettlementPaymentId;
@@ -16,10 +14,6 @@ import com.ermapsh.razorpay.operations_service.outbox.OutboxEventPublisher;
 import com.ermapsh.razorpay.operations_service.repository.SettlementPaymentRepository;
 import com.ermapsh.razorpay.operations_service.repository.SettlementRepository;
 import com.ermapsh.razorpay.operations_service.settlement.dto.BankTransferResult;
-
-//import com.ermapsh.razorpay.payment.api.PaymentLookupService;
-//import com.ermapsh.razorpay.payment.entity.Payment;
-//import com.ermapsh.razorpay.payment.outbox.OutboxEventPublisher;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -40,20 +34,19 @@ public class SettlementTransactionExecutor {
 
     private static final double FEE_RATE = 0.02;
     private static final double GST_RATE = 0.18;
-
-    private final PaymentServiceClient paymentServiceClient;
-    private final MerchantServiceClient merchantServiceClient;
     private final OutboxEventPublisher outboxEventPublisher;
 
     private final SettlementRepository settlementRepository;
     private final SettlementPaymentRepository settlementPaymentRepository;
     private final BankTransferProcessorImpl bankTransferProcessor;
+    private final SettlementIntegrationGateway settlementIntegrationGateway;
 
 
     @Transactional
     public void processForMerchant(UUID merchantId, LocalDate settlementDate) {
 
-        List<PaymentSettlementView> unsettledCapturedPayments = paymentServiceClient.findUnsettledCaptured(merchantId);
+        List<PaymentSettlementView> unsettledCapturedPayments = settlementIntegrationGateway.
+                findUnsettledCaptured(merchantId);
 
         log.info("Processing {} unsettled payment for merchantId: {} on {} date",
                 unsettledCapturedPayments.size(), merchantId, settlementDate);
@@ -97,7 +90,7 @@ public class SettlementTransactionExecutor {
 //                    .map(PaymentSettlementView::paymentId).toList();
 //            paymentServiceClient.markSettled(paymentIds);
 
-            SettlementBankDetails bankDetails = merchantServiceClient.
+            SettlementBankDetails bankDetails = settlementIntegrationGateway.
                     getSettlementBankDetails(merchantId);
 
             BankTransferResult bankTransferResult = bankTransferProcessor.
@@ -138,7 +131,7 @@ public class SettlementTransactionExecutor {
                     .map(SettlementPaymentId::getPaymentId)
                     .toList();
 
-            paymentServiceClient.markSettled(paymentIds);
+            settlementIntegrationGateway.markSettled(paymentIds);
 
             outboxEventPublisher.publish(
                     EventAggregateType.SETTLEMENT,

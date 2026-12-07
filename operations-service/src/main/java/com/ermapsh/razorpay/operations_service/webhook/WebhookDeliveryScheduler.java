@@ -7,6 +7,7 @@ import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -33,37 +34,39 @@ public class WebhookDeliveryScheduler {
     private int batchSize;
 
     @PostConstruct
-    void init(){
+    void init() {
         virtualThreadExecutor = Executors.newVirtualThreadPerTaskExecutor();
     }
 
     @PreDestroy
-    void shutdown(){
+    void shutdown() {
         virtualThreadExecutor.shutdown();
     }
 
-//    Normal Scheduler
+    //    Normal Scheduler
     @Scheduled(fixedDelay = 1000)
-    public void pollAndDeliver(){
+    @SchedulerLock(name = "operations-service-webhook-delivery-poll-and-deliver", lockAtMostFor = "10s", lockAtLeastFor = "1s")
+    public void pollAndDeliver() {
         Set<UUID> dues = retryQueue.pollDue(batchSize);
         log.info("WebhookDeliveryScheduler dues are: {}", dues.size());
-        if(dues.isEmpty()) return;
+        if (dues.isEmpty()) return;
 
-        for (UUID webhookEventId: dues){
-            virtualThreadExecutor.submit(()->{
+        for (UUID webhookEventId : dues) {
+            virtualThreadExecutor.submit(() -> {
                 deliveryExecutor.deliver(webhookEventId);
             });
         }
     }
 
-//    only get pending webhook event from database
+    //    only get pending webhook event from database
     @Scheduled(fixedDelay = 10000)
-    public void reconcileFromDatabase(){
+    @SchedulerLock(name = "operations-service-webhook-delivery-reconcile-from-db", lockAtMostFor = "10s", lockAtLeastFor = "1s")
+    public void reconcileFromDatabase() {
         LocalDateTime now = LocalDateTime.now();
         List<WebhookEvent> dues = eventRepository.
                 findByWebhookEventStatusAndNextRetryAtBefore(WebhookEventStatus.PENDING, now);
 
-        for (WebhookEvent event: dues){
+        for (WebhookEvent event : dues) {
             retryQueue.enqueueIfAbsent(event.getId(), event.getNextRetryAt());
         }
 
