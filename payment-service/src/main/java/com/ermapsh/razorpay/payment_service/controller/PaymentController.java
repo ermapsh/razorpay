@@ -21,21 +21,16 @@ public class PaymentController {
     private final MerchantContext merchantContext;
 
     @PostMapping("")
-    public ResponseEntity<ApiResponse<PaymentResponse>> initiate(@Valid @RequestBody PaymentInitRequest request) {
+    public ResponseEntity<ApiResponse<PaymentResponse>> initiate(@Valid @RequestBody PaymentInitRequest request, @RequestHeader(value = "X-Idempotency-Key", required = false) String idempotencyKey) {
         UUID merchantId = merchantContext.getMerchantId();
-        return ApiResponse.created(
-                "Payment initiated",
-                paymentService.initiate(merchantId, request)
-        );
+
+        return ApiResponse.created("Payment initiated", paymentService.initiate(merchantId, request, idempotencyKey));
     }
 
     @PostMapping("/{paymentId}/capture")
     public ResponseEntity<ApiResponse<PaymentResponse>> capture(@RequestParam UUID paymentId) {
         UUID merchantId = merchantContext.getMerchantId();
-        return ApiResponse.ok(
-                "Payment capture",
-                paymentService.capture(merchantId, paymentId)
-        );
+        return ApiResponse.ok("Payment capture", paymentService.capture(merchantId, paymentId));
     }
 
 }

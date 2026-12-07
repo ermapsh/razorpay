@@ -35,7 +35,7 @@ public class PaymentAuthorizationRecorder {
     private final PaymentMapper paymentMapper;
 
     @Transactional
-    public Payment recordPayment(UUID merchantId, PaymentInitRequest request) {
+    public Payment recordPayment(UUID merchantId, PaymentInitRequest request, String idempotencyKey) {
         /* no other thread can read this data at a time this running */
         Order order = orderRepository.findByIdAndMerchantIdForUpdate(request.orderId(), merchantId)
                 .orElseThrow(() -> new ResourceNotFoundException("Order is Invalid"));
@@ -51,7 +51,7 @@ public class PaymentAuthorizationRecorder {
                 .order(order)
                 .merchantId(merchantId)
                 .money(order.getAmount())
-                .idempotency(UUID.randomUUID().toString())
+                .idempotency(idempotencyKey != null ? idempotencyKey : UUID.randomUUID().toString())
                 .paymentMethod(request.method())
                 .methodDetails(request.methodDetails())
                 .paymentStatus(PaymentStatus.CREATED)
@@ -78,7 +78,7 @@ public class PaymentAuthorizationRecorder {
     }
 
     @Transactional
-    public PaymentResponse applyGatewayResult(UUID paymentId, PaymentResult result){
+    public PaymentResponse applyGatewayResult(UUID paymentId, PaymentResult result) {
         log.info("Applying Gateway result for paymentId: {}", paymentId);
 
         Payment payment = paymentRepository.findByIdForUpdate(paymentId).orElseThrow(() ->

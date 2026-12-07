@@ -26,6 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -45,7 +46,7 @@ public class PaymentServiceImpl implements PaymentService {
     // @Transactional(isolation = Isolation.REPEATABLE_READ) // optimistic locking
     // will take care of it, so remove isolation level
     // @Transactional // remove due to implementing saga
-    public PaymentResponse initiate(UUID merchantId, PaymentInitRequest request) {
+    public PaymentResponse initiate(UUID merchantId, PaymentInitRequest request, String idempotencyKey) {
         /*
          * if(paymentMethod == PaymentMethod.CARD){
          *
@@ -66,13 +67,22 @@ public class PaymentServiceImpl implements PaymentService {
          * Strategy Design Pattern
          */
 
+
         log.info("in PaymentServiceImpl {}", request.method());
         // Order order = orderRepository.findByIdAndMerchantId(request.orderId(),
         // merchantId).orElseThrow(()-> {
         // throw new ResourceNotFoundException("Order is Invalid");
         // });
 
-        Payment payment = paymentAuthorizationRecorder.recordPayment(merchantId, request);
+        if (idempotencyKey != null) {
+            Optional<PaymentResponse> existing = paymentAdapterGatewayRouter.findExistingAttempt(merchantId, idempotencyKey);
+            if (existing.isPresent()) {
+                log.info("Idempotency replay for paymentId: {}", existing.get().id());
+                return existing.get();
+            }
+        }
+
+        Payment payment = paymentAuthorizationRecorder.recordPayment(merchantId, request, idempotencyKey);
 
         PaymentRequest paymentRequest = new PaymentRequest(
                 payment.getId(),
