@@ -7,15 +7,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.UUID;
 
-@FeignClient(name = "merchant-service", path = "/internal/customers")
+@FeignClient(name = "merchant-service", path = "/internal/customers", url = "${MERCHANT_SERVICE_URI:}")
 public interface CustomerServiceClient {
 
     @PostMapping("/{merchantId}/find-or-create")
-    UUID findOrCreate(
-            @PathVariable UUID merchantId,
-            @RequestParam String email,
-            @RequestParam String name,
-            @RequestParam String phone
-    );
+    UUID findOrCreate(@PathVariable UUID merchantId, @RequestParam String email, @RequestParam String name, @RequestParam String phone);
 
 }
