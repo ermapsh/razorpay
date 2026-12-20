@@ -44,6 +44,8 @@ spring:
 
     config.server.git:
       uri: ${GIT_CONFIG_REPO}
+      username: ${GIT_USERNAME}
+      password: ${GIT_PASSWORD}
 
 eureka:
   client:
