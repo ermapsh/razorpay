@@ -17,9 +17,12 @@ import java.util.UUID;
 @Getter
 @NoArgsConstructor
 @AllArgsConstructor
-@Table(name = "orders", indexes = {
-        @Index(name = "idx_order_id_merchant_id", columnList = "id, merchant_id")
-})
+@Table(name = "orders",
+        indexes = {
+                @Index(name = "idx_order_id_merchant_id", columnList = "id, merchant_id"),
+                @Index(name = "idx_order_merchant_id", columnList = "merchant_id"),
+                @Index(name = "idx_order_merchant_receipt", columnList = "merchant_id, receipt", unique = true),
+        })
 @Builder
 public class Order extends BaseEntity {
 

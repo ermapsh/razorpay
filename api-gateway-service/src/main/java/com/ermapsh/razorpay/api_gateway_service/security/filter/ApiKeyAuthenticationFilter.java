@@ -82,13 +82,14 @@ public class ApiKeyAuthenticationFilter {
 
             return entry;
 
-        } catch (FeignException.NotFound e) {
-            log.warn("API key not found in Merchant Service: {}", keyId);
-            throw new GatewayAuthenticationException("Invalid API key");
+//        } catch (FeignException.NotFound e) {
+//            log.warn("API key not found in Merchant Service: {}", keyId);
+//            throw new GatewayAuthenticationException("Invalid API key");
 
         } catch (Exception e) {
             log.error("API key lookup service failed for keyId={}", keyId, e);
-            throw new IllegalStateException("API key lookup unavailable", e);
+//            throw new IllegalStateException("API key lookup unavailable", e);
+            return null;
         }
     }
 

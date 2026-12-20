@@ -22,6 +22,7 @@ import java.util.UUID;
         indexes = {
                 @Index(name = "idx_payment_id_order_id", columnList = "id, order_id"),
                 @Index(name = "idx_payment_id_order_id_merchant_id", columnList = "id, order_id, merchant_id"),
+                @Index(name = "idx_payment_merchant_idempotency", columnList = "merchant_id, idempotency_key", unique = true )
         }
 )
 @Builder
