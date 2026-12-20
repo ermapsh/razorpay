@@ -23,9 +23,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -33,6 +33,7 @@ import java.util.UUID;
 @Slf4j
 @Service
 @RequiredArgsConstructor
+@Transactional(readOnly = true)
 public class OrderServiceImpl implements OrderService {
 
     @Value("${payment.order.default_order_expiry_minutes}")
@@ -44,9 +45,10 @@ public class OrderServiceImpl implements OrderService {
     private final CreateOrderResponseMapper createOrderResponseMapper;
     private final CustomerServiceClient customerServiceClient;
     private final OutboxEventPublisher outboxEventPublisher;
+    private final OrderPersistenceService persistenceService;
 
     @Override
-    @Transactional
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     @CircuitBreaker(name = "merchant-service")
     @Retry(name = "merchant-service")
     public CreateOrderResponse createOrder(UUID merchantId, CreateOrderRequest request) {
@@ -68,31 +70,7 @@ public class OrderServiceImpl implements OrderService {
             log.info("customerId, {}", customerId);
         }
 
-
-        Order newOrder = Order.builder().
-                receipt(request.receipt()).
-                amount(request.amount()).
-                notes(request.notes()).
-                merchantId(merchantId).
-                customerId(customerId).
-                status(OrderStatus.CREATED).
-                expiresAt(request.expiresAt() != null ? request.expiresAt() : LocalDateTime.now().plusMinutes(defaultOrderExpiryMinutes)).
-                build();
-
-        Order savedOrder = orderRepository.save(newOrder);
-
-        outboxEventPublisher.publish(EventAggregateType.ORDER, savedOrder.getId(), "ORDER_CREATE",
-                Map.of(
-                        "orderId", savedOrder.getId(),
-                        "merchantId", merchantId.toString(),
-                        "status", savedOrder.getStatus().name(),
-                        "amountUnits", savedOrder.getAmount().getAmountUnits(),
-                        "amountCurrency", savedOrder.getAmount().getCurrency()
-                )
-        );
-
-        /*return new CreateOrderResponse(savedOrder.getId(),savedOrder.getMerchantId(),savedOrder.getReceipt(),savedOrder.getAmount(),savedOrder.getStatus(),savedOrder.getAttempts(),savedOrder.getNotes(),savedOrder.getExpiresAt(),null);*/
-        return createOrderResponseMapper.toResponse(savedOrder);
+        return persistenceService.persist(merchantId, request, customerId, defaultOrderExpiryMinutes);
     }
 
     private Order getOrder(UUID orderId, UUID merchantId) {
