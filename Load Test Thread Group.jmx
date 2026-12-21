@@ -101,11 +101,11 @@
               <elementProp name="" elementType="HTTPArgument">
                 <boolProp name="HTTPArgument.always_encode">false</boolProp>
                 <stringProp name="Argument.value">{&#xd;
-    &quot;orderId&quot;: &quot;${order_id}&quot;,&#xd;
-    &quot;method&quot;: &quot;UPI&quot;, // NET_BANKING, CARD&#xd;
-    &quot;methodDetails&quot;: {&#xd;
-        &quot;vpa&quot;: &quot;mahesh@okaxis&quot;,&#xd;
-    }&#xd;
+  &quot;orderId&quot;: &quot;${order_id}&quot;,&#xd;
+  &quot;method&quot;: &quot;UPI&quot;,&#xd;
+  &quot;methodDetails&quot;: {&#xd;
+    &quot;vpa&quot;: &quot;mahesh@okaxis&quot;&#xd;
+  }&#xd;
 }</stringProp>
                 <stringProp name="Argument.metadata">=</stringProp>
               </elementProp>
@@ -161,7 +161,7 @@
         <stringProp name="filename"></stringProp>
       </ResultCollector>
       <hashTree/>
-      <ResultCollector guiclass="SummaryReport" testclass="ResultCollector" testname="Summary Report" enabled="true">
+      <ResultCollector guiclass="SummaryReport" testclass="ResultCollector" testname="Summary Report">
         <boolProp name="ResultCollector.error_logging">false</boolProp>
         <objProp>
           <name>saveConfig</name>
@@ -198,7 +198,7 @@
         <stringProp name="filename"></stringProp>
       </ResultCollector>
       <hashTree/>
-      <ResultCollector guiclass="StatVisualizer" testclass="ResultCollector" testname="Aggregate Report" enabled="true">
+      <ResultCollector guiclass="StatVisualizer" testclass="ResultCollector" testname="Aggregate Report">
         <boolProp name="ResultCollector.error_logging">false</boolProp>
         <objProp>
           <name>saveConfig</name>
