@@ -101,6 +101,16 @@ public class PaymentServiceImpl implements PaymentService {
             );
         }
 
+        if (result == null) {
+            log.error("Gateway returned null result. paymentId: {}", payment.getId());
+
+            return paymentAuthorizationRecorder.compensateForAuthorizationFailure(
+                    payment.getId(),
+                    "INVALID_GATEWAY_RESPONSE",
+                    "Payment gateway returned null result"
+            );
+        }
+
         return paymentAuthorizationRecorder.applyGatewayResult(payment.getId(), result);
     }
 

@@ -13,9 +13,14 @@ import java.util.UUID;
 @Slf4j
 @RequiredArgsConstructor
 public class UpiPaymentAdapter implements PaymentAdapter {
+
     @Override
     public PaymentResult initiate(PaymentRequest request) {
-        return null;
+        log.info("Initiating UPI payment: {}", request.paymentId());
+
+        return new PaymentResult.Pending(
+                "UPI_REG_" + UUID.randomUUID()
+        );
     }
 
     @Override
